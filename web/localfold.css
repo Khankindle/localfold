@@ -474,9 +474,15 @@
 #predictionScoresBox {
   /* 🔴 IT GROWS TO ITS CONTENT NOW, up to whatever the column allows. A
      monomer shows two metrics and a multimer five, and a fixed 340px wrapped
-     the second into a line of its own. */
+     the second into a line of its own.
+     🔴 AND 340 IS A PREFERENCE, NOT A FLOOR. The card sits in the results
+     column, which is the 340px panel on the desktop and the whole page below
+     it - and on a 320px phone the shell is 288px inside the padding, so a hard
+     340 stuck 36px out of the page and took the document with it (measured:
+     right edge 356 on a 320 viewport). min() keeps the desktop measure and
+     gives the narrow case the width it actually has. */
   width: fit-content;
-  min-width: 340px;
+  min-width: min(340px, 100%);
   max-width: 100%;
   display: flex;
   flex-wrap: wrap;
@@ -656,12 +662,20 @@
   content: "!";
 }
 
+/* 🔴 PINNED TO THE ROW'S EDGES AT EVERY WIDTH, NOT JUST ON A PHONE.
+   This is anchored to `.entity-row`, not to the 34px button that opens it, so
+   `right: 0` plus a 340px min-width made the popup wider than the row on ANY
+   screen: measured at 1280, a 365px popup on a 306px row, x = -36 - the left
+   third off the page. The rail is the narrow column at every width (306px at a
+   1280 window), so there was never a desktop to be wide on. Spanning the row
+   is the one placement that holds everywhere; its own rows already wrap. */
 .entity-popup {
   position: absolute;
   top: calc(100% + 6px);
+  left: 0;
   right: 0;
+  min-width: 0;
   z-index: 30;
-  min-width: 340px;
   padding: 10px 12px 12px;
   border: 1px solid #d1d5db;
   border-radius: 10px;
@@ -925,11 +939,10 @@
      sequence box a third. A zero basis makes it share what is left: 120px. */
   .entity-type { flex: 1 1 0; min-width: 0; }
 
-  /* ...and the popup hangs off a 34px button at the right end of that row.
+  /* ...and the popup spans the row at every width - see the base rule, which
+     is where that measurement now lives. It needs nothing narrow-specific:
      `min-width: 340px` with `right: 0` measured as spanning -79..287 on a
-     320px screen: the left third of it was off the side of the page, close
-     button included. Pinned to both edges of the row instead. */
-  .entity-popup { left: 0; right: 0; min-width: 0; }
+     320px screen, the same fault one rail-width smaller. */
 
   /* 🔴 A SEPARATOR DRAWN ON EVERY GROUP BUT THE FIRST DANGLES THE MOMENT THE
      ROW WRAPS. `.fetch-option-group + .fetch-option-group` is a left border,
@@ -1968,15 +1981,15 @@ body.bg-gray-50 > .mx-auto.page-width {
 }
 #sequence-viewer-container, #msa-buttons { grid-column: 1 / -1; width: 100% !important; }
 footer { grid-column: 1 / -1; }
-#canvasContainer::after {
-  content: "Paste a sequence, or open a structure.\A\A Folding needs a model installed first. You can already open any PDB file to explore it.";
-  white-space: pre-wrap; position: absolute; z-index: 1;
-  inset: 0; display: flex; align-items: center; justify-content: center;
-  padding: 32px; text-align: center; color: #dce8e1;
-  font-size: clamp(18px, 2vw, 25px); font-weight: 650; line-height: 1.6;
-  background: #101713; pointer-events: none;
-}
-#canvasContainer.has-structure::after { display: none; }
+/* 🔴 THERE IS NO EMPTY-STATE COVER ON THE STAGE, AND THERE USED TO BE ONE.
+   A pseudo-element filled the whole canvas box with the page's own dark ground
+   and a paragraph in the middle - "Paste a sequence, or open a structure..." -
+   so the largest surface on the page was a box of instructions, and the one
+   thing it hid was the picture it exists for. An empty canvas is already the
+   honest empty state: it is the stage, at its real size, waiting. The
+   `has-structure` class the cover was gated on is still toggled by app.js and
+   now styles nothing; it costs one class write per frame path and is kept as
+   the viewer's own state marker rather than a sheet hook. */
 /* THE CONTEXT-LOST NOTICE. A restored WebGL context is not a restored drawing,
    so this offers the one action that works rather than pretending a redraw is
    enough. It sits over the canvas and never moves the box around it. */
@@ -2027,7 +2040,6 @@ html[data-theme="dark"] .page-head-fold { border-color: #35453c; }
 html[data-theme="dark"] .page-head-fold h1 { color: #9ed2b5; }
 html[data-theme="dark"] #status-line, html[data-theme="dark"] .fetch-option-title { color: #a8b8ae; }
 html[data-theme="dark"] #canvasContainer { border-color: #35453c; }
-html[data-theme="dark"] #canvasContainer::after { background: #101713; }
 html[data-theme="dark"] footer { color: #a8b8ae; border-color: #35453c; }
 .workspace-tagline { margin: 0 auto 0 14px; color: var(--lf-muted); font-size: 15px; }
 html[data-theme="dark"] .workspace-tagline { color: #a8b8ae; }
@@ -2242,7 +2254,6 @@ html[data-theme="light"] #viewer-container #canvasContainer {
   background: var(--viewer-bg) !important;
   border: 1px solid var(--border) !important;
 }
-#canvasContainer::after { background: var(--viewer-bg); color: var(--ink-muted); font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
 #downloads[style*="flex"] { gap: 0; }
 #downloads .btn { border: 0 !important; border-bottom: 1px solid var(--lf-line) !important; background: transparent !important; }
 #downloads .btn:last-child { border-bottom: 0 !important; }
@@ -2340,9 +2351,13 @@ html[data-theme="dark"] .model-memory-advisory[data-level="warning"] { color: #f
     max-width: 46ch; overflow: hidden; text-overflow: ellipsis;
     white-space: nowrap; font-size: 12px;
   }
-  /* LEFT RAIL. It scrolls itself; the window does not. */
+  /* LEFT RAIL. It scrolls itself; the window does not.
+     🔴 ROWS 2 TO 5, NOT 2 TO 7. `2 / 7` spans through the footer's own row
+     (row 6), so the rail's box - and everything scrolled to its bottom edge -
+     sat UNDER the footer: measured as a 21px overlap at every desktop width,
+     the footer's full height. The rail ends where the footer begins. */
   .app-rail {
-    grid-column: 1; grid-row: 2 / 7;
+    grid-column: 1; grid-row: 2 / 6;
     display: flex; flex-direction: column; gap: 10px;
     min-height: 0; overflow-y: auto; overflow-x: hidden;
     overscroll-behavior: contain; overflow-anchor: none;
@@ -2867,10 +2882,6 @@ html[data-theme="dark"] .viewer-heading { color: var(--ink-muted); }
    the OLD palette. Two of them have !important, which is why an ordinary token
    rule loses to them - each of these carries the same weight and comes later.
    =========================================================================== */
-#canvasContainer::after {
-  background: var(--viewer-bg);
-  color: var(--ink-muted);
-}
 .container-box { box-shadow: 0 2px 10px var(--shadow); }
 #rightPanelContainer, #canvasContainer { box-shadow: 0 5px 20px var(--shadow); }
 #status-row { background: var(--surface); border-color: var(--border); }
@@ -2942,12 +2953,6 @@ html[data-theme="dark"] .viewer-heading { color: var(--ink-muted); }
    THE MEASURED DARK PAGE. Three of the last hard-coded surfaces, each with a
    reason it survived the token sweep above.
    =========================================================================== */
-
-/* THE CANVAS'S EMPTY-STATE COVER. It was `#151716` in every theme - one of the
-   three darks that used to disagree - and on the light page it put a black
-   rectangle where the structure goes. The cover is a PLACEHOLDER for a picture,
-   so it takes the stage's ground and only the type changes. */
-#canvasContainer::after { background: var(--viewer-bg); color: var(--ink-muted); }
 
 /* THE RESULTS TABS. Written inline by the bundle as `#ffffff` / `#e9e9e9`; the
    strip sits inside a card, so it takes the surface behind it. */
